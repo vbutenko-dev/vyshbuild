@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{if .Assignment}}{{.Assignment}} · {{end}}Сводка сдач · ВышBuild</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; color: #17273a; background: #f5f7fa; font: 16px/1.5 Inter, system-ui, sans-serif }
+header { background: #173a53; color: #fff }
+header div, main { width: min(1120px, 100%); margin: auto; padding: 18px clamp(18px, 4vw, 48px) }
+header strong { font-size: 21px; letter-spacing: -.03em }
+main { padding-top: clamp(30px, 6vw, 64px) }
+h1 { margin: 0 0 24px; font-size: clamp(30px, 5vw, 48px); line-height: 1.1; letter-spacing: -.045em }
+form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-bottom: 32px }
+label { display: grid; gap: 5px; font-weight: 600; min-width: 0 }
+input, button { font: inherit; border-radius: 6px; padding: 9px 14px; min-height: 44px }
+input { background: white; border: 1px solid #8798a7; width: min(280px, 100%); color: inherit }
+button { cursor: pointer; color: white; background: #195779; border: 1px solid #195779; font-weight: 600 }
+button:hover { background: #153f58 }
+section { border: 1px solid #d5dee4; background: white; border-radius: 9px; overflow: hidden }
+h2, .message { margin: 0; padding: 17px 20px; overflow-wrap: anywhere }
+h2 { font-size: 21px; letter-spacing: -.02em }
+.message { border-top: 1px solid #d5dee4 }
+.error { color: #8c2524 }
+table { width: 100%; border-collapse: collapse; text-align: left }
+td, th { padding: 13px 20px; border-top: 1px solid #d5dee4; vertical-align: top; overflow-wrap: anywhere }
+thead { background: #f5f7fa; color: #485968; font-size: 14px }
+tbody th { font-weight: 600 }
+time { white-space: nowrap; color: #415361; font-variant-numeric: tabular-nums }
+.badge { display: inline-block; padding: 2px 9px; border-radius: 4px; background: #edf1f4 }
+.passed { background: #d7efdf; color: #155734 }
+.failed { background: #fde4df; color: #8a3025 }
+.pending { background: #fff0c8; color: #715115 }
+@media (max-width: 720px) {
+  table, tbody, tr, tbody th, td { display: block }
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  tbody tr { border-top: 1px solid #d5dee4; padding: 10px 18px }
+  tbody th, td { border: 0; padding: 3px 0 }
+  time { font-size: 14px }
+}
+</style>
+</head>
+<body>
+<header><div><strong>ВышBuild</strong></div></header>
+<main>
+<h1>Сводка сдач</h1>
+<form action="/" method="get">
+  <label for="assignment">Задание<input id="assignment" name="assignment" placeholder="Например, postman-demo" value="{{.Assignment}}" required></label>
+  <button type="submit">Показать сдачи</button>
+</form>
+{{if .Assignment}}
+<section aria-labelledby="results">
+<h2 id="results">{{.Assignment}}</h2>
+{{if .Error}}<p class="message error" role="alert">{{.Error}}. Попробуйте открыть сводку ещё раз.</p>
+{{else if .Rows}}
+<table>
+<thead><tr><th scope="col">Студент</th><th scope="col">Время сдачи (UTC)</th><th scope="col">Проверка</th><th scope="col">Подробности</th></tr></thead>
+<tbody>{{range .Rows}}
+<tr><th scope="row">{{.Student}}</th><td><time datetime="{{.SubmittedAt.UTC.Format "2006-01-02T15:04:05Z"}}">{{.SubmittedAt.UTC.Format "02.01.2006 15:04"}} UTC</time></td>
+<td>{{if eq .Status "passed"}}<span class="badge passed">Пройдена</span>{{else if eq .Status "failed"}}<span class="badge failed">Не пройдена</span>{{else}}<span class="badge pending">Ожидает</span>{{end}}</td>
+<td>{{if .Details}}{{.Details}}{{else}}Отчёт ещё не получен{{end}}</td></tr>{{end}}
+</tbody></table>
+{{else}}<p class="message">По этому заданию пока нет сдач.</p>{{end}}
+</section>{{end}}
+</main>
+</body></html>
