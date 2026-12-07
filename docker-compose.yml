@@ -1,0 +1,39 @@
+services:
+  store:
+    build:
+      context: .
+      args:
+        SERVICE: store
+    command: ["-dir", "/data"]
+    volumes:
+      - artifacts:/data
+
+  analyze:
+    build:
+      context: .
+      args:
+        SERVICE: analyze
+    command: ["-store-url", "http://store:8081", "-dir", "/data"]
+    volumes:
+      - reports:/data
+    depends_on:
+      - store
+
+  gateway:
+    build:
+      context: .
+      args:
+        SERVICE: gateway
+    command: ["-store-url", "http://store:8081", "-analyze-url", "http://analyze:8082", "-dir", "/data"]
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - submissions:/data
+    depends_on:
+      - store
+      - analyze
+
+volumes:
+  artifacts:
+  reports:
+  submissions:

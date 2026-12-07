@@ -1,0 +1,284 @@
+{
+  "info": {
+    "name": "ВышBuild — сдача и проверка работы",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Запустите docker compose up в корне проекта. В Postman Desktop выберите папку postman этого проекта как Working directory. Запустите всю коллекцию по порядку. Она создаёт две сдачи по заданию postman-demo. Адрес Gateway и задание можно изменить в переменных коллекции."
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8080",
+      "type": "string"
+    },
+    {
+      "key": "assignment_id",
+      "value": "postman-demo",
+      "type": "string"
+    },
+    {
+      "key": "green_submission_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "green_report_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "red_submission_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "red_report_id",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Сдать Go-проект",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/submissions",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "submissions"
+          ]
+        },
+        "description": "Архив содержит go.mod и main.go.",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "student",
+              "value": "Владислав",
+              "type": "text"
+            },
+            {
+              "key": "assignment_id",
+              "value": "{{assignment_id}}",
+              "type": "text"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": "fixtures/go-project.zip"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Gateway зарегистрировал сдачу\", () => pm.response.to.have.status(201));",
+              "const report = pm.response.json();",
+              "pm.test(\"Отчёт относится к отправленной работе\", () => {",
+              "    pm.expect(report.assignment_id).to.equal(pm.variables.get(\"assignment_id\"));",
+              "    pm.expect(report.student).to.equal(\"Владислав\");",
+              "    pm.expect(report.submission_id).to.be.a(\"string\").and.not.empty;",
+              "    pm.expect(report.report_id).to.be.a(\"string\").and.not.empty;",
+              "});",
+              "pm.test(\"Результат соответствует содержимому ZIP\", () => {",
+              "    pm.expect(report.status).to.equal(\"passed\");",
+              "    pm.expect(report.success).to.equal(true);",
+              "});",
+              "if (pm.response.code === 201) {",
+              "    pm.collectionVariables.set(\"green_submission_id\", report.submission_id);",
+              "    pm.collectionVariables.set(\"green_report_id\", report.report_id);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Сдать архив только с описанием",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/submissions",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "submissions"
+          ]
+        },
+        "description": "В архиве только описание. Проверка должна указать оба отсутствующих файла.",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "student",
+              "value": "Ольга",
+              "type": "text"
+            },
+            {
+              "key": "assignment_id",
+              "value": "{{assignment_id}}",
+              "type": "text"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": "fixtures/readme-only.zip"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Gateway зарегистрировал сдачу\", () => pm.response.to.have.status(201));",
+              "const report = pm.response.json();",
+              "pm.test(\"Отчёт относится к отправленной работе\", () => {",
+              "    pm.expect(report.assignment_id).to.equal(pm.variables.get(\"assignment_id\"));",
+              "    pm.expect(report.student).to.equal(\"Ольга\");",
+              "    pm.expect(report.submission_id).to.be.a(\"string\").and.not.empty;",
+              "    pm.expect(report.report_id).to.be.a(\"string\").and.not.empty;",
+              "});",
+              "pm.test(\"Результат соответствует содержимому ZIP\", () => {",
+              "    pm.expect(report.status).to.equal(\"failed\");",
+              "    pm.expect(report.success).to.equal(false);",
+              "    pm.expect(report.details).to.include(\"go.mod\").and.include(\".go\");",
+              "});",
+              "if (pm.response.code === 201) {",
+              "    pm.collectionVariables.set(\"red_submission_id\", report.submission_id);",
+              "    pm.collectionVariables.set(\"red_report_id\", report.report_id);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Открыть отчёт по архиву с описанием",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/reports/{{red_report_id}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "reports",
+            "{{red_report_id}}"
+          ]
+        },
+        "description": "Использует ID отчёта из второй сдачи."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Отчёт доступен\", () => pm.response.to.have.status(200));",
+              "const report = pm.response.json();",
+              "pm.test(\"Получен отчёт второй сдачи с причиной отказа\", () => {",
+              "    pm.expect(report.report_id).to.equal(pm.variables.get(\"red_report_id\"));",
+              "    pm.expect(report.submission_id).to.equal(pm.variables.get(\"red_submission_id\"));",
+              "    pm.expect(report.success).to.equal(false);",
+              "    pm.expect(report.details).to.include(\"go.mod\").and.include(\".go\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Повторить проверку Go-проекта",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/submissions/{{green_submission_id}}/analyze",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "submissions",
+            "{{green_submission_id}}",
+            "analyze"
+          ]
+        },
+        "description": "Повторный запрос использует файл первой сдачи и возвращает её отчёт."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Повторная проверка доступна\", () => pm.response.to.have.status(200));",
+              "const report = pm.response.json();",
+              "pm.test(\"Сохранены ID сдачи и отчёта\", () => {",
+              "    pm.expect(report.submission_id).to.equal(pm.variables.get(\"green_submission_id\"));",
+              "    pm.expect(report.report_id).to.equal(pm.variables.get(\"green_report_id\"));",
+              "    pm.expect(report.success).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Посмотреть сводку преподавателя",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/assignments/{{assignment_id}}/reports",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "assignments",
+            "{{assignment_id}}",
+            "reports"
+          ]
+        },
+        "description": "Ищет две сдачи текущего запуска. Записи прошлых запусков тоже могут быть в сводке."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Сводка доступна\", () => pm.response.to.have.status(200));",
+              "const rows = pm.response.json();",
+              "pm.test(\"Сводка содержит только выбранное задание\", () => {",
+              "    pm.expect(rows).to.be.an(\"array\");",
+              "    rows.forEach(row => pm.expect(row.assignment_id).to.equal(pm.variables.get(\"assignment_id\")));",
+              "});",
+              "for (const [prefix, success] of [[\"green\", true], [\"red\", false]]) {",
+              "    pm.test(success ? \"В сводке есть зелёный отчёт\" : \"В сводке есть красный отчёт\", () => {",
+              "        const id = pm.variables.get(prefix + \"_submission_id\");",
+              "        const matches = rows.filter(row => row.submission_id === id);",
+              "        pm.expect(matches).to.have.lengthOf(1);",
+              "        pm.expect(matches[0].report_id).to.equal(pm.variables.get(prefix + \"_report_id\"));",
+              "        pm.expect(matches[0].success).to.equal(success);",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
